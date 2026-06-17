@@ -1,0 +1,10 @@
+{
+  "labels": [
+    "Mild Demented",
+    "Moderate Demented",
+    "Non Demented",
+    "Very Mild Demented"
+  ],
+  "image_size": 224,
+  "normalization": "embedded_rescale_255"
+}
