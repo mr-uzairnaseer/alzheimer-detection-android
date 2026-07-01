@@ -37,6 +37,12 @@ class UploadViewModel @Inject constructor(
 
                 // Run Local Inference
                 val result = classifier.classify(bitmap)
+
+                if (!result.isValidInput) {
+                    _error.value = result.rejectionReason
+                        ?: "Please upload a brain MRI scan, not a regular photo."
+                    return@launch
+                }
                 
                 // Save to Local DB
                 val entity = com.uzairnaseer.alzheimer.data.local.PredictionEntity(

@@ -24,7 +24,9 @@ data class ClassScore(
 data class Classification(
     val label: String,
     val score: Float,
-    val allScores: List<ClassScore> = emptyList()
+    val allScores: List<ClassScore> = emptyList(),
+    val isValidInput: Boolean = true,
+    val rejectionReason: String? = null
 )
 
 fun List<ClassScore>.toStorageString(): String =
@@ -83,42 +85,82 @@ class AlzheimerClassifier @Inject constructor(private val context: Context) {
     }
 
     fun classify(bitmap: Bitmap): Classification {
-        if (interpreter == null) return Classification("Model Not Loaded", 0f, emptyList())
+        if (interpreter == null) {
+            return Classification("Model Not Loaded", 0f, emptyList(), isValidInput = false)
+        }
 
         return try {
-            val preparedBitmap = toGrayscaleRgb(bitmap)
-
-            var tensorImage = TensorImage(DataType.FLOAT32)
-            tensorImage.load(preparedBitmap)
-            tensorImage = imageProcessor.process(tensorImage)
-
-            val outputBuffer = TensorBuffer.createFixedSize(intArrayOf(1, outputSize), DataType.FLOAT32)
-            outputBuffer.buffer.rewind()
-            tensorImage.buffer.rewind()
-            interpreter?.run(tensorImage.buffer, outputBuffer.buffer)
-
-            val rawScores = outputBuffer.floatArray.copyOf(outputSize)
-            val probabilities = toProbabilities(rawScores)
-
-            android.util.Log.d(
-                "AlzheimerClassifier",
-                "Raw scores: ${rawScores.joinToString(", ")}, probabilities: ${probabilities.joinToString(", ")}"
-            )
-
-            val allScores = probabilities.indices.map { index ->
-                ClassScore(
-                    label = labels.getOrElse(index) { "Class $index" },
-                    probability = probabilities[index]
+            val appearanceCheck = MriImageValidator.validateAppearance(bitmap)
+            if (!appearanceCheck.isValid) {
+                return Classification(
+                    label = "Not an MRI Scan",
+                    score = 0f,
+                    allScores = emptyList(),
+                    isValidInput = false,
+                    rejectionReason = appearanceCheck.message
                 )
             }
 
-            val topResult = allScores.maxByOrNull { it.probability }
-                ?: ClassScore("Unknown Class", 0f)
+            val preparedBitmap = toGrayscaleRgb(bitmap)
+            try {
+                val grayscaleCheck = MriImageValidator.validateAppearance(preparedBitmap)
+                if (!grayscaleCheck.isValid) {
+                    return Classification(
+                        label = "Not an MRI Scan",
+                        score = 0f,
+                        allScores = emptyList(),
+                        isValidInput = false,
+                        rejectionReason = grayscaleCheck.message
+                    )
+                }
 
-            Classification(topResult.label, topResult.probability, allScores)
+                var tensorImage = TensorImage(DataType.FLOAT32)
+                tensorImage.load(preparedBitmap)
+                tensorImage = imageProcessor.process(tensorImage)
+
+                val outputBuffer = TensorBuffer.createFixedSize(intArrayOf(1, outputSize), DataType.FLOAT32)
+                outputBuffer.buffer.rewind()
+                tensorImage.buffer.rewind()
+                interpreter?.run(tensorImage.buffer, outputBuffer.buffer)
+
+                val rawScores = outputBuffer.floatArray.copyOf(outputSize)
+                val probabilities = toProbabilities(rawScores)
+
+                android.util.Log.d(
+                    "AlzheimerClassifier",
+                    "Raw scores: ${rawScores.joinToString(", ")}, probabilities: ${probabilities.joinToString(", ")}"
+                )
+
+                val allScores = probabilities.indices.map { index ->
+                    ClassScore(
+                        label = labels.getOrElse(index) { "Class $index" },
+                        probability = probabilities[index]
+                    )
+                }
+
+                val confidenceCheck = MriImageValidator.validateConfidence(probabilities)
+                if (!confidenceCheck.isValid) {
+                    return Classification(
+                        label = "Not an MRI Scan",
+                        score = 0f,
+                        allScores = allScores,
+                        isValidInput = false,
+                        rejectionReason = confidenceCheck.message
+                    )
+                }
+
+                val topResult = allScores.maxByOrNull { it.probability }
+                    ?: ClassScore("Unknown Class", 0f)
+
+                Classification(topResult.label, topResult.probability, allScores)
+            } finally {
+                if (!preparedBitmap.isRecycled) {
+                    preparedBitmap.recycle()
+                }
+            }
         } catch (e: Exception) {
             android.util.Log.e("AlzheimerClassifier", "Inference error: ${e.message}")
-            Classification("Inference Error", 0f, emptyList())
+            Classification("Inference Error", 0f, emptyList(), isValidInput = false)
         }
     }
 

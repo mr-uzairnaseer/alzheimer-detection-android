@@ -70,6 +70,14 @@ fun UploadScreen(
                 fontWeight = FontWeight.SemiBold,
                 color = Color.DarkGray
             )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                "Brain MRI scans only. Photos, X-rays, hands, selfies, or other images will be rejected.",
+                fontSize = 13.sp,
+                color = Color(0xFFB71C1C),
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
             Spacer(modifier = Modifier.height(24.dp))
 
             Box(
@@ -106,7 +114,12 @@ fun UploadScreen(
             Spacer(modifier = Modifier.height(32.dp))
 
             if (error != null) {
-                Text(error!!, color = Color.Red, modifier = Modifier.padding(bottom = 16.dp))
+                Text(
+                    error!!,
+                    color = Color.Red,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(bottom = 16.dp, horizontal = 8.dp)
+                )
             }
 
             Button(

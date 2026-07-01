@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.uzairnaseer.alzheimer.data.model.DoctorRecommendations
 import com.uzairnaseer.alzheimer.domain.classifier.ClassScore
 import com.uzairnaseer.alzheimer.domain.classifier.toClassScores
 import com.uzairnaseer.alzheimer.ui.screens.home.HomeViewModel
@@ -59,6 +61,7 @@ fun ResultScreen(
         } else {
             val isHealthy = prediction.predictedClass.contains("Non", ignoreCase = true)
             val classScores = prediction.classProbabilities.orEmpty().toClassScores()
+            val recommendedDoctor = DoctorRecommendations.forStage(prediction.predictedClass)
 
             Column(
                 modifier = Modifier
@@ -121,6 +124,70 @@ fun ResultScreen(
                                 color = if (isHealthy) Color(0xFF4CAF50) else Color(0xFFF44336),
                                 trackColor = Color(0xFFEEEEEE)
                             )
+                        }
+                    }
+
+                    if (recommendedDoctor != null) {
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9))
+                        ) {
+                            Column(modifier = Modifier.padding(20.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        Icons.Default.LocalHospital,
+                                        contentDescription = null,
+                                        tint = Color(0xFF2E7D32),
+                                        modifier = Modifier.size(28.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = "Recommended Doctor",
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF1B5E20)
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                Text(
+                                    text = DoctorRecommendations.consultationMessage(prediction.predictedClass),
+                                    fontSize = 13.sp,
+                                    color = Color(0xFF33691E)
+                                )
+
+                                Spacer(modifier = Modifier.height(16.dp))
+
+                                Text(
+                                    text = recommendedDoctor.name,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF1B5E20)
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = recommendedDoctor.specialty,
+                                    fontSize = 14.sp,
+                                    color = Color(0xFF388E3C)
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = recommendedDoctor.hospital,
+                                    fontSize = 14.sp,
+                                    color = Color.DarkGray
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = recommendedDoctor.phone,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color(0xFF1A237E)
+                                )
+                            }
                         }
                     }
 
