@@ -118,7 +118,7 @@ fun UploadScreen(
                     error!!,
                     color = Color.Red,
                     fontSize = 14.sp,
-                    modifier = Modifier.padding(bottom = 16.dp, horizontal = 8.dp)
+                    modifier = Modifier.padding(horizontal = 8.dp).padding(bottom = 16.dp)
                 )
             }
 
